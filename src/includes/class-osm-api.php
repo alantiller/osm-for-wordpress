@@ -140,6 +140,30 @@ class OSM_API {
     }
 
     /**
+     * Fetch one list from the OSM startup payload.
+     *
+     * The payload also holds account, session and member details, so only the
+     * requested list is returned and the response is never cached.
+     * @param string $key Either 'roles' or 'terms'.
+     * @return array<int|string,mixed> Untrusted OSM list.
+     * @throws Exception If authorisation, transport or OSM response validation fails.
+     */
+    private static function get_startup_data( string $key ): array {
+        $token = self::authorize();
+        $response = self::make_request(
+            'https://www.onlinescoutmanager.co.uk/ext/generic/startup/?action=getDataPayload',
+            'GET',
+            [],
+            $token
+        );
+        $list = $response['data']['globals'][ $key ] ?? null;
+        if ( ! is_array( $list ) ) {
+            throw new Exception( 'OSM returned an unexpected response.' );
+        }
+        return $list;
+    }
+
+    /**
      * Fetch accessible section labels, excluding campsites and unrelated OSM fields.
      * @return array<int,array{groupname:string,sectionname:string,section:string}> Section metadata keyed by ID.
      * @throws Exception If authorisation, transport or OSM response validation fails.
@@ -154,13 +178,7 @@ class OSM_API {
         }
 
         // Retrieve sections from the API
-        $token = self::authorize();
-        $sections = self::make_request(
-            'https://www.onlinescoutmanager.co.uk/api.php?action=getUserRoles',
-            'GET',
-            [],
-            $token
-        );
+        $sections = self::get_startup_data( 'roles' );
 
         // Convert to associative array and reduce to only necessary fields
         $sections = array_reduce($sections, function ($carry, $section) {
@@ -209,13 +227,7 @@ class OSM_API {
             }
         }
 
-        $token = self::authorize();
-        $terms = self::make_request(
-            'https://www.onlinescoutmanager.co.uk/api.php?action=getTerms',
-            'GET',
-            [],
-            $token
-        );
+        $terms = self::get_startup_data( 'terms' );
 
         if ( isset( $terms[ $sectionid ] ) && is_array( $terms[ $sectionid ] ) ) {
             $today = current_time( 'Y-m-d' );
