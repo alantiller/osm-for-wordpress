@@ -264,7 +264,7 @@ class OSM_API {
 
         $token = self::authorize();
         $programme = self::make_request(
-            "https://www.onlinescoutmanager.co.uk/programme.php?action=getProgramme&sectionid={$sectionid}&termid={$termid}",
+            "https://www.onlinescoutmanager.co.uk/ext/programme/?action=getProgramme&sectionid={$sectionid}&termid={$termid}",
             'GET',
             [],
             $token

@@ -248,6 +248,7 @@ foreach ( [
     expect( false === OSM_Cache::get( 'programme_123_9999' ), 'failed API requests never cached' );
 }
 $http_failure = null;
+expect( in_array( 'https://www.onlinescoutmanager.co.uk/ext/programme/?action=getProgramme&sectionid=123&termid=9999', array_column( $requests, 'url' ), true ), 'programme uses the ext endpoint, not the legacy programme.php redirect' );
 expect( str_contains( $renderer->render_waiting_list( [] ), 'currently unavailable' ), 'waiting list fails safely until its destination and connection are configured' );
 $blocks = new OSM_Blocks( $renderer );
 $blocks->register_blocks();
