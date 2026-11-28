@@ -76,11 +76,10 @@ function wp_remote_request( $url, $args ) {
     }
     if ( str_contains( $url, '/oauth/token' ) ) {
         $data = [ 'access_token' => 'fake-token', 'expires_in' => 3600 ];
-    } elseif ( 'getUserRoles' === ( $query['action'] ?? '' ) ) {
-        $data = $GLOBALS['fixtures'];
-    } elseif ( 'getTerms' === ( $query['action'] ?? '' ) ) {
-        $data = [];
-        foreach ( array_column( $GLOBALS['fixtures'], 'sectionid' ) as $section ) { $data[ $section ] = [ [ 'termid' => $section + 1000, 'startdate' => '2000-01-01', 'enddate' => '2099-12-31' ] ]; }
+    } elseif ( str_contains( $url, '/ext/generic/startup/' ) && 'getDataPayload' === ( $query['action'] ?? '' ) ) {
+        $terms = [];
+        foreach ( array_column( $GLOBALS['fixtures'], 'sectionid' ) as $section ) { $terms[ $section ] = [ [ 'termid' => $section + 1000, 'startdate' => '2000-01-01', 'enddate' => '2099-12-31' ] ]; }
+        $data = [ 'status' => true, 'error' => null, 'data' => [ 'globals' => [ 'roles' => $GLOBALS['fixtures'], 'terms' => $terms ] ], 'meta' => [] ];
     } elseif ( 'getProgramme' === ( $query['action'] ?? '' ) ) {
         $data = [ 'items' => [
             [ 'meetingdate' => '2026-10-08', 'title' => 'Meeting ' . $id, 'notesforparents' => '<script>alert(1)</script>' ],
@@ -323,4 +322,6 @@ $fixtures = $original_fixtures;
 $options['osm_enabled_sections'] = $original_enabled;
 OSM_Cache::delete( 'osm_sections' );
 OSM_API::get_sections();
+$request_urls = array_column( $requests, 'url' );
+expect( in_array( 'https://www.onlinescoutmanager.co.uk/ext/generic/startup/?action=getDataPayload', $request_urls, true ) && ! str_contains( implode( ' ', $request_urls ), '/api.php' ), 'sections and terms use the startup endpoint, not legacy api.php' );
 echo "Passed {$passed} regression checks.\n";
